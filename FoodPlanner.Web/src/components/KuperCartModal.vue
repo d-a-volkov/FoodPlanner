@@ -1,5 +1,5 @@
 ﻿<script setup>
-import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick, onBeforeUnmount, onUpdated } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useKuperStore } from '../stores/kuper'
@@ -149,6 +149,10 @@ async function renderStoreMap() {
 }
 
 watch([() => props.show, step, filteredStores, () => store.selectedStoreId], renderStoreMap, { deep: true })
+watch(() => store.stores.length, renderStoreMap)
+onUpdated(() => {
+  if (props.show && step.value === 'store' && mapEl.value && !mapInstance) renderStoreMap()
+})
 onBeforeUnmount(destroyMap)
 
 const activeCityName = computed(() => {
@@ -895,6 +899,7 @@ async function resetSession() {
     }
 .kup-store-map {
   height: 300px;
+  min-height: 300px;
   width: 100%;
   border: 1px solid #e4e4e4;
   border-radius: 8px;
