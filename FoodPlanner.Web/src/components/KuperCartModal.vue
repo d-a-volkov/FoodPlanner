@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css'
 import { useKuperStore } from '../stores/kuper'
 import { useKuperPreferencesStore } from '../stores/kuperPreferences'
 import { kuperApi } from '../api'
-import { KUPER_CITIES, DEFAULT_CITY } from '../constants/kuperCities'
+import { KUPER_CITIES, DEFAULT_CITY, findCity } from '../constants/kuperCities'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -22,6 +22,7 @@ const spscCookie = ref('')
 const cityName = ref(store.selectedCity || DEFAULT_CITY.name)
 const citySearch = ref('')
 const storeFilter = ref('')
+const storeView = ref('list')
 const wideSearch = ref(true)
 const storesLoading = ref(false)
 const resolving = ref(false)
@@ -91,6 +92,11 @@ const mapStores = computed(() => filteredStores.value.filter(s =>
   Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))
 ))
 
+const mapCenter = computed(() => {
+  const city = findCity(cityName.value)
+  return city || store.coordinates || DEFAULT_CITY
+})
+
 function destroyMap() {
   if (mapInstance) {
     mapInstance.remove()
@@ -132,26 +138,24 @@ async function renderStoreMap() {
       .bindTooltip(shop.name || 'Магазин')
       .on('click', () => {
         store.selectedStoreId = shop.store_id
-        renderStoreMap()
+        storeView.value = 'list'
       })
       .addTo(mapInstance)
     mapMarkers.push(marker)
     bounds.push([lat, lon])
   }
 
-  if (bounds.length === 1) mapInstance.setView(bounds[0], 14)
-  else if (bounds.length > 1) mapInstance.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 })
-  else {
-    const center = store.coordinates
-    mapInstance.setView([Number(center.lat), Number(center.lon)], 11)
-  }
+  // Карта всегда привязана к выбранному городу. Не подгоняем вид под магазины:
+  // иначе при широком поиске центр уезжает в соседний населённый пункт.
+  const center = mapCenter.value
+  mapInstance.setView([Number(center.lat), Number(center.lon)], 11)
   setTimeout(() => mapInstance?.invalidateSize(), 0)
 }
 
-watch([() => props.show, step, filteredStores, () => store.selectedStoreId], renderStoreMap, { deep: true })
+watch([() => props.show, step, storeView, filteredStores, () => store.selectedStoreId], renderStoreMap, { deep: true })
 watch(() => store.stores.length, renderStoreMap)
 onUpdated(() => {
-  if (props.show && step.value === 'store' && mapEl.value && !mapInstance) renderStoreMap()
+  if (props.show && step.value === 'store' && storeView.value === 'map' && mapEl.value && !mapInstance) renderStoreMap()
 })
 onBeforeUnmount(destroyMap)
 
@@ -166,6 +170,7 @@ const activeCityName = computed(() => {
 
 watch(() => props.show, async (v) => {
   if (!v) return
+  storeView.value = 'list'
   error.value = ''
   const saved = loadRows()
   rows.value = saved?.rows || []
@@ -564,11 +569,26 @@ async function resetSession() {
             Найдено магазинов: {{ filteredStores.length }} из {{ store.stores.length }}
           </p>
 
-          <div v-if="store.stores.length" ref="mapEl" class="kup-store-map" aria-label="Карта магазинов">
+          <div v-if="store.stores.length" class="kup-store-view-toggle" role="group" aria-label="Представление магазинов">
+            <button
+              type="button"
+              class="kup-view-btn"
+              :class="{ active: storeView === 'list' }"
+              @click="storeView = 'list'"
+            >☷ Список</button>
+            <button
+              type="button"
+              class="kup-view-btn"
+              :class="{ active: storeView === 'map' }"
+              @click="storeView = 'map'"
+            >⌖ Карта</button>
+          </div>
+
+          <div v-if="store.stores.length && storeView === 'map'" ref="mapEl" class="kup-store-map" aria-label="Карта магазинов">
             <span v-if="!mapStores.length" class="kup-map-hint">Для найденных магазинов координаты не предоставлены</span>
           </div>
 
-          <div class="kup-stores">
+          <div v-if="storeView === 'list'" class="kup-stores">
             <label
               v-for="s in filteredStores"
               :key="s.store_id"
@@ -905,6 +925,29 @@ async function resetSession() {
   border-radius: 8px;
   overflow: hidden;
   z-index: 0;
+}
+.kup-store-view-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #f7f7f7;
+}
+.kup-view-btn {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #555;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.kup-view-btn.active {
+  background: #1976d2;
+  color: #fff;
 }
 .kup-map-hint {
   display: flex;
