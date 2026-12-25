@@ -28,6 +28,7 @@ dist/
 
 # IDE
 .vs/
+backup/
 .vscode/
 *.suo
 *.user
