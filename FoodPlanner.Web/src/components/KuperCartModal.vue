@@ -127,7 +127,7 @@ async function renderStoreMap() {
   }
 
   if (!mapInstance) {
-    mapInstance = L.map(mapEl.value, { scrollWheelZoom: false })
+    mapInstance = L.map(mapEl.value, { scrollWheelZoom: true })
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
