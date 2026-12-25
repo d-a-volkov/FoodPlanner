@@ -25,6 +25,7 @@ const storeFilter = ref('')
 const storeView = ref('list')
 const wideSearch = ref(true)
 const storesLoading = ref(false)
+const selectingStore = ref(false)
 const resolving = ref(false)
 const adding = ref(false)
 const error = ref('')
@@ -304,11 +305,15 @@ async function selectStoreAndResolve() {
     error.value = 'Выберите магазин'
     return
   }
+  selectingStore.value = true
   try {
-    await store.selectStore(store.selectedStoreId)
+    const selectedId = store.selectedStoreId
+    await store.selectStore(selectedId)
     await resolveItems()
   } catch (e) {
     error.value = friendly(e)
+  } finally {
+    selectingStore.value = false
   }
 }
 
@@ -624,8 +629,8 @@ async function resetSession() {
             </p>
           </div>
 
-          <button class="kup-btn kup-primary" :disabled="!store.selectedStoreId" @click="selectStoreAndResolve">
-            Выбрать магазин и подобрать товары
+          <button class="kup-btn kup-primary" :disabled="!store.selectedStoreId || selectingStore || resolving" @click="selectStoreAndResolve">
+            {{ selectingStore ? 'Сохраняем магазин…' : (resolving ? 'Подбираем товары…' : 'Выбрать магазин и подобрать товары') }}
           </button>
           <button class="kup-btn kup-small kup-danger" @click="resetSession">Отключить аккаунт</button>
         </div>
