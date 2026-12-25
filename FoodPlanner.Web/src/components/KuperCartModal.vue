@@ -36,6 +36,7 @@ const cartError = ref('')
 const mapEl = ref(null)
 let mapInstance = null
 let mapMarkers = []
+const storeRowEls = new Map()
 
 const accountName = computed(() => {
   const p = store.profile
@@ -97,6 +98,19 @@ const mapCenter = computed(() => {
   return city || store.coordinates || DEFAULT_CITY
 })
 
+function setStoreRowRef(element, storeId) {
+  if (element) storeRowEls.set(storeId, element)
+  else storeRowEls.delete(storeId)
+}
+
+async function selectStoreFromMap(storeId) {
+  store.selectedStoreId = storeId
+  storeView.value = 'list'
+  await nextTick()
+  const row = storeRowEls.get(storeId)
+  row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
 function destroyMap() {
   if (mapInstance) {
     mapInstance.remove()
@@ -137,8 +151,7 @@ async function renderStoreMap() {
     })
       .bindTooltip(shop.name || 'Магазин')
       .on('click', () => {
-        store.selectedStoreId = shop.store_id
-        storeView.value = 'list'
+        selectStoreFromMap(shop.store_id)
       })
       .addTo(mapInstance)
     mapMarkers.push(marker)
@@ -592,6 +605,7 @@ async function resetSession() {
             <label
               v-for="s in filteredStores"
               :key="s.store_id"
+              :ref="el => setStoreRowRef(el, s.store_id)"
               class="kup-store"
               :class="{ active: s.store_id === store.selectedStoreId }"
             >
