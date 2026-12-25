@@ -5,6 +5,12 @@ import { productsApi } from '../api'
 
 const store = useProductsStore()
 
+const sortedCategories = computed(() => Object.entries(store.CATEGORIES)
+  .sort(([, a], [, b]) => a.localeCompare(b, 'ru', { sensitivity: 'base' })))
+
+const sortedStatuses = computed(() => Object.entries(store.STOCK_STATUS)
+  .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'ru', { sensitivity: 'base' })))
+
 const searchQuery = ref(localStorage.getItem('productsSearch') || '')
 const filterCategory = ref(localStorage.getItem('productsFilterCategory') ?? '')
 const filterStatus = ref(localStorage.getItem('productsFilterStatus') ?? '')
@@ -317,11 +323,11 @@ async function toggleStock(product) {
       />
       <select v-model="filterCategory" class="filter-select">
         <option value="">Все категории</option>
-        <option v-for="(name, key) in store.CATEGORIES" :key="key" :value="key">{{ name }}</option>
+        <option v-for="[key, name] in sortedCategories" :key="key" :value="key">{{ name }}</option>
       </select>
       <select v-model="filterStatus" class="filter-select">
         <option value="">Все статусы</option>
-        <option v-for="(info, key) in store.STOCK_STATUS" :key="key" :value="key">{{ info.label }}</option>
+        <option v-for="[key, info] in sortedStatuses" :key="key" :value="key">{{ info.label }}</option>
       </select>
       <button class="btn btn-primary" :disabled="!filtersPending" @click="applyFilters">
         Применить фильтры
@@ -403,7 +409,7 @@ async function toggleStock(product) {
           <div class="form-group">
             <label>Категория</label>
             <select v-model="form.category" @change="onCategoryChange">
-              <option v-for="(name, key) in store.CATEGORIES" :key="key" :value="Number(key)">{{ name }}</option>
+              <option v-for="[key, name] in sortedCategories" :key="key" :value="Number(key)">{{ name }}</option>
             </select>
             <p v-if="!categoryTouched && categoryDetectedName" class="form-hint auto-category">
               Определено автоматически: <strong>{{ categoryDetectedName }}</strong>. Подтвердите или выберите другую категорию.
@@ -415,7 +421,7 @@ async function toggleStock(product) {
             <div class="form-group">
               <label>Статус</label>
               <select v-model="form.stockStatus">
-                <option v-for="(info, key) in store.STOCK_STATUS" :key="key" :value="Number(key)">{{ info.label }}</option>
+                <option v-for="[key, info] in sortedStatuses" :key="key" :value="Number(key)">{{ info.label }}</option>
               </select>
             </div>
             <div class="form-group">

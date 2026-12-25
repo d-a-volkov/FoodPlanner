@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRecipesStore } from '../stores/recipes'
 import { useProductsStore } from '../stores/products'
 import { useShoppingListsStore } from '../stores/shoppingLists'
@@ -9,6 +9,12 @@ const recipesStore = useRecipesStore()
 const productsStore = useProductsStore()
 const shoppingStore = useShoppingListsStore()
 const externalStore = useExternalRecipesStore()
+
+const sortedProducts = computed(() => [...productsStore.products].sort((a, b) =>
+  (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' })
+))
+
+const MEAL_TYPES = ['Десерт', 'Завтрак', 'Обед', 'Перекус', 'Ужин']
 
 const SOURCE_OPTIONS = [
   { value: '', label: 'Все источники' },
@@ -287,11 +293,7 @@ async function importExternalRecipe(result) {
               <label>Тип блюда</label>
               <select v-model="form.mealType">
                 <option value="">Не указано</option>
-                <option>Завтрак</option>
-                <option>Обед</option>
-                <option>Ужин</option>
-                <option>Перекус</option>
-                <option>Десерт</option>
+                <option v-for="mealType in MEAL_TYPES" :key="mealType">{{ mealType }}</option>
               </select>
             </div>
             <div class="form-group">
@@ -322,7 +324,7 @@ async function importExternalRecipe(result) {
           <div class="add-ingredient-row">
             <select v-model="newIngredient.productId">
               <option value="">Выберите продукт</option>
-              <option v-for="p in productsStore.products" :key="p.id" :value="p.id">{{ p.name }}</option>
+              <option v-for="p in sortedProducts" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
             <input v-model.number="newIngredient.amount" type="number" min="0" placeholder="Кол-во" />
             <button type="button" class="btn btn-small" @click="addIngredient">Добавить</button>

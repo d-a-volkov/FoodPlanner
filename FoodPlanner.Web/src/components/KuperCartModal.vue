@@ -65,8 +65,10 @@ const failedCount = computed(() => result.value?.failed?.length || 0)
 
 const cityMatches = computed(() => {
   const q = citySearch.value.trim().toLowerCase()
-  if (!q) return KUPER_CITIES
-  return KUPER_CITIES.filter(c => c.name.toLowerCase().includes(q))
+  const cities = q
+    ? KUPER_CITIES.filter(c => c.name.toLowerCase().includes(q))
+    : KUPER_CITIES
+  return [...cities].sort((a, b) => a.name.localeCompare(b.name, 'ru', { sensitivity: 'base' }))
 })
 
 const filteredStores = computed(() => {
