@@ -1,5 +1,7 @@
 ﻿<script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { useKuperStore } from '../stores/kuper'
 import { useKuperPreferencesStore } from '../stores/kuperPreferences'
 import { kuperApi } from '../api'
@@ -30,6 +32,9 @@ const result = ref(null)
 const cart = ref(null)
 const cartLoading = ref(false)
 const cartError = ref('')
+const mapEl = ref(null)
+let mapInstance = null
+let mapMarkers = []
 
 const accountName = computed(() => {
   const p = store.profile
@@ -83,6 +88,66 @@ const filteredStores = computed(() => {
     return (a.name || '').localeCompare(b.name || '', 'ru')
   })
 })
+
+const mapStores = computed(() => filteredStores.value.filter(s =>
+  Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))
+))
+
+function destroyMap() {
+  if (mapInstance) {
+    mapInstance.remove()
+    mapInstance = null
+  }
+  mapMarkers = []
+}
+
+async function renderStoreMap() {
+  await nextTick()
+  if (!props.show || step.value !== 'store' || !mapEl.value) {
+    destroyMap()
+    return
+  }
+
+  if (!mapInstance) {
+    mapInstance = L.map(mapEl.value, { scrollWheelZoom: false })
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(mapInstance)
+  }
+
+  for (const marker of mapMarkers) marker.remove()
+  mapMarkers = []
+
+  const bounds = []
+  for (const shop of mapStores.value) {
+    const lat = Number(shop.lat)
+    const lon = Number(shop.lon)
+    const selected = shop.store_id === store.selectedStoreId
+    const marker = L.circleMarker([lat, lon], {
+      radius: selected ? 10 : 7,
+      color: selected ? '#0d47a1' : '#1976d2',
+      weight: selected ? 4 : 2,
+      fillColor: selected ? '#42a5f5' : '#90caf9',
+      fillOpacity: 0.9
+    })
+      .bindTooltip(shop.name || 'Магазин')
+      .on('click', () => {
+        store.selectedStoreId = shop.store_id
+        renderStoreMap()
+      })
+      .addTo(mapInstance)
+    mapMarkers.push(marker)
+    bounds.push([lat, lon])
+  }
+
+  if (bounds.length === 1) mapInstance.setView(bounds[0], 14)
+  else if (bounds.length > 1) mapInstance.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 })
+  setTimeout(() => mapInstance?.invalidateSize(), 0)
+}
+
+watch([() => props.show, step, filteredStores, () => store.selectedStoreId], renderStoreMap, { deep: true })
+onBeforeUnmount(destroyMap)
 
 const activeCityName = computed(() => {
   const sel = store.coordinates
@@ -493,6 +558,8 @@ async function resetSession() {
             Найдено магазинов: {{ filteredStores.length }} из {{ store.stores.length }}
           </p>
 
+          <div v-if="mapStores.length" ref="mapEl" class="kup-store-map" aria-label="Карта магазинов"></div>
+
           <div class="kup-stores">
             <label
               v-for="s in filteredStores"
@@ -815,13 +882,21 @@ async function resetSession() {
     margin-bottom: 10px;
     font-weight: 400;
   }
-  .kup-stores {
+.kup-stores {
       max-height: 300px;
       overflow-y: auto;
       border: 1px solid #e4e4e4;
       border-radius: 8px;
       margin-bottom: 12px;
     }
+.kup-store-map {
+  height: 300px;
+  width: 100%;
+  border: 1px solid #e4e4e4;
+  border-radius: 8px;
+  overflow: hidden;
+  z-index: 0;
+}
     .kup-store {
       display: flex;
       gap: 10px;
