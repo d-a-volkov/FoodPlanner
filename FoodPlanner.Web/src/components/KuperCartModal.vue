@@ -83,8 +83,6 @@ const filteredStores = computed(() => {
         .some(v => (v || '').toLowerCase().includes(q)))
     : store.stores
   return [...list].sort((a, b) => {
-    if (a.store_id === store.selectedStoreId) return -1
-    if (b.store_id === store.selectedStoreId) return 1
     return (a.name || '').localeCompare(b.name || '', 'ru')
   })
 })
@@ -103,7 +101,7 @@ function destroyMap() {
 
 async function renderStoreMap() {
   await nextTick()
-  if (!props.show || step.value !== 'store' || !mapEl.value) {
+  if (!props.show || step.value !== 'store' || !mapEl.value || !store.stores.length) {
     destroyMap()
     return
   }
@@ -143,6 +141,10 @@ async function renderStoreMap() {
 
   if (bounds.length === 1) mapInstance.setView(bounds[0], 14)
   else if (bounds.length > 1) mapInstance.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 })
+  else {
+    const center = store.coordinates
+    mapInstance.setView([Number(center.lat), Number(center.lon)], 11)
+  }
   setTimeout(() => mapInstance?.invalidateSize(), 0)
 }
 
@@ -558,7 +560,9 @@ async function resetSession() {
             Найдено магазинов: {{ filteredStores.length }} из {{ store.stores.length }}
           </p>
 
-          <div v-if="mapStores.length" ref="mapEl" class="kup-store-map" aria-label="Карта магазинов"></div>
+          <div v-if="store.stores.length" ref="mapEl" class="kup-store-map" aria-label="Карта магазинов">
+            <span v-if="!mapStores.length" class="kup-map-hint">Для найденных магазинов координаты не предоставлены</span>
+          </div>
 
           <div class="kup-stores">
             <label
@@ -896,6 +900,15 @@ async function resetSession() {
   border-radius: 8px;
   overflow: hidden;
   z-index: 0;
+}
+.kup-map-hint {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 0.85rem;
+  background: #f7f7f7;
 }
     .kup-store {
       display: flex;
