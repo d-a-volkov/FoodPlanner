@@ -197,6 +197,10 @@ onUnmounted(() => {
 @media (max-width: 767px) {
   #app {
     flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .sidebar {
@@ -207,6 +211,7 @@ onUnmounted(() => {
     height: 100vh;
     height: 100dvh;
     min-height: 0;
+    flex: 1 1 auto;
     overflow: hidden;
   }
 
@@ -228,8 +233,11 @@ onUnmounted(() => {
   }
 
   .content {
+    flex: 1 1 auto;
+    height: 0;
     min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
     padding: 14px;
     padding-bottom: calc(92px + env(safe-area-inset-bottom));
