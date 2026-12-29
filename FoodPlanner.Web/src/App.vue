@@ -204,8 +204,10 @@ onUnmounted(() => {
   }
 
   .viewport {
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .mobile-header {
@@ -226,6 +228,9 @@ onUnmounted(() => {
   }
 
   .content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     padding: 14px;
     padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
@@ -236,10 +241,15 @@ onUnmounted(() => {
     bottom: 0;
     left: 0;
     right: 0;
+    height: calc(64px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
     background: #1a1a2e;
-    z-index: 200;
+    z-index: 2000;
+    flex-shrink: 0;
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid #0f3460;
+    transform: translateZ(0);
+    will-change: transform;
   }
 
   .bottom-link {
